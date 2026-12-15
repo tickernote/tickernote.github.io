@@ -25,7 +25,7 @@ mark{background:var(--memo);color:var(--memoink);padding:0 1px;border-radius:3px
 <p class="small" style="margin:6px 0 0"><b id="cnt"></b> <span id="where" class="nosolo"></span></p></div></header>
 <main class="band"><div class="wrap">
 <div class="ctl"><input id="q" type="search" placeholder="종목명 또는 코드 (예: 삼성전자, 005930)" aria-label="종목명 또는 코드 검색" autocomplete="off" autofocus>
-<label class="small"><input type="checkbox" id="body"> 메모 본문까지 검색</label><label class="small"><input type="checkbox" id="onlym"> 메모 있는 종목만</label></div>
+<label class="small"><input type="checkbox" id="body"> 메모 본문까지 검색</label><input type="checkbox" id="onlym" hidden></div>
 <div class="nosolo" id="pg" hidden style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fff4d6;color:#5a3d00;font-size:14px"><span id="pgt"></span> <button id="pgb" style="font:inherit;font-size:13.5px;min-height:34px;padding:0 10px;border-radius:7px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer"></button></div>
 <p class="small mute" id="info" aria-live="polite"></p>
 <ul class="hits" id="hits"></ul>
