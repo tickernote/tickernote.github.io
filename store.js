@@ -125,8 +125,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(
 
 /* ---- 직접 수정 메모 (memo-for 전용): 저장소 edits.json에 저장 → 모든 기기 반영. 토큰은 이 기기 localStorage에만 ---- */
 (()=>{const EDK='직접 수정 ',GHK='board-gh-token',API='https://api.github.com/repos/memo-for/board/contents/edits.json';
- const host=location.hostname;S.ghHost=host==='memo-for.github.io'||/^(localhost|127\.0\.0\.1)$/.test(host);if(!S.ghHost)return;
- S.ED={};let edOK=false;const tok=()=>{try{return localStorage.getItem(GHK)||''}catch(e){return ''}};
+ const host=location.hostname;S.ghHost=host==='memo-for.github.io'||/^(localhost|127\.0\.0\.1)$/.test(host);const RAW='https://raw.githubusercontent.com/memo-for/board/main/edits.json';
+ S.ED={};let edOK=false;const tok=()=>{if(!S.ghHost)return '';try{return localStorage.getItem(GHK)||''}catch(e){return ''}};
  S.ghOn=()=>!!tok();S.ghSet=t=>{try{t=String(t||'').trim();if(t)localStorage.setItem(GHK,t);else localStorage.removeItem(GHK)}catch(e){}fire()};
  const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0)));
  const b64e=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r)};
@@ -136,8 +136,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(
   if(edOK)for(const k of Object.keys(S.M))if(/^직접 수정 /.test(S.M[k].at||'')&&!(k in S.ED)){if(DD[k])S.M[k]=DD[k];else delete S.M[k]}save();fire()};
  const getApi=async()=>{const r=await fetch(API+'?ref=main&t='+Date.now(),{headers:hd(),cache:'no-store'});if(r.status===404)return {ed:{},sha:null};if(!r.ok)throw new Error(r.status);const j=await r.json();return {ed:JSON.parse(b64d(j.content)||'{}'),sha:j.sha}};
  S.edLoad=async()=>{try{let ed=null;if(tok()){try{ed=(await getApi()).ed}catch(e){}}
-  if(!ed){const r=await fetch('edits.json?t='+Date.now(),{cache:'no-store'});ed=r.ok?await r.json():(r.status===404?{}:null)}
+  if(!ed){const r=await fetch((S.ghHost&&host!=='localhost'?'edits.json':RAW)+'?t='+Date.now(),{cache:'no-store'});ed=r.ok?await r.json():(r.status===404?{}:null)}
   if(ed){S.ED=ed;edOK=true;apply()}}catch(e){}};
+ if(!S.ghHost){S.edLoad();return}
  const put0=S.putMemo;
  S.putMemo=async(code,text)=>{text=String(text||'').trim();if(!tok())return put0(code,text);
   const at=now(),prev=S.M[code];if(text)S.M[code]={text,at:EDK+at};else delete S.M[code];S.err='저장소에 저장 중…';save();fire();
