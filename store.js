@@ -14,8 +14,8 @@ let cm=null,cp=null;
 const now=()=>new Date().toLocaleString('ko-KR');
 S.putMemo=async(code,text)=>{text=String(text||'').trim();if(text)S.M[code]={text,at:now()};else delete S.M[code];save();fire();
  if(cm){try{if(text)await cm.doc(code).set(S.M[code]);else await cm.doc(code).delete()}catch(e){S.err='저장 실패: 이 브라우저에만 저장됨';fire()}}};
-S.isAuto=m=>!!m&&m.at===DMK0;
-S.purgeOwn=async()=>{const ks=Object.keys(S.M).filter(k=>S.M[k].at!==DMK0);for(const k of ks){const d=(window.DARTM||{})[k];if(d)S.M[k]=d;else delete S.M[k]}save();fire();
+S.isAuto=m=>!!m&&(m.at===DMK0||/^직접 수정 /.test(m.at||''));
+S.purgeOwn=async()=>{const ks=Object.keys(S.M).filter(k=>!S.isAuto(S.M[k]));for(const k of ks){const d=(window.DARTM||{})[k];if(d)S.M[k]=d;else delete S.M[k]}save();fire();
  if(cm)for(const k of ks){try{const d=(window.DARTM||{})[k];if(d)await cm.doc(k).set(d);else await cm.doc(k).delete()}catch(e){S.err='저장 실패: 이 브라우저에만 반영됨';fire()}}return ks.length};
 S.picked=code=>!!S.P[code];
 S.pickList=()=>Object.keys(S.P).sort((a,b)=>(S.P[a].t||0)-(S.P[b].t||0));
@@ -56,7 +56,7 @@ const gterms=t=>t.split(GRX).map((p,i)=>i%2?`<button type="button" class="gterm"
 const terms=t=>NRX?t.split(NRX).map((p,i)=>i%2?`<a class="gco" href="#" title="${E(p)} 종목 페이지">${E(p)}</a>`:gterms(p)).join(''):gterms(t);
 const deco=t=>t.split(/(https?:\/\/[^\s]+)/).map((p,i)=>i%2?`<a href="${E(p)}" target="_blank" rel="noopener">${/dart\.fss/.test(p)?'DART 원문 보기 ↗':E(p)}</a>`:terms(p)).join('');
 const seg=l=>l.split(/([▲▼][^▲▼/]*)/).map((p,i)=>!p?'':p[0]==='▲'?`<span class="g-up">${deco(p)}</span>`:p[0]==='▼'?`<span class="g-dn">${deco(p)}</span>`:deco(p)).join('');
-S.atl=a=>/사업보고서 메모/.test(a||'')?'작성: DART 사업보고서 자동 메모 (직접 고친 적 없음)':'마지막 저장: '+(a||'');
+S.atl=a=>/^직접 수정 /.test(a||'')?'직접 수정: '+String(a).slice(6)+' (모든 기기 반영)':/사업보고서 메모/.test(a||'')?'작성: DART 사업보고서 자동 메모 (직접 고친 적 없음)':'마지막 저장: '+(a||'');
 const PR=h=>h.replace(/\(((?:[^()<]|<[^>]*>)*)\)/g,'<span style="font-size:.82em;opacity:.6">($1)</span>');
 let RV=null;const NWN=t=>{const x=String(t||'');const m=x.match(/^\s*\[([^:：\]]+)[:：]/);if(m)return m[1].trim();const D=window.DARTM||{},CN=window.DARTCN||{};if(!RV){RV=new Map();for(const k in D){const v=D[k];RV.set(typeof v==='string'?v:(v&&v.text)||'',k)}}const c=RV.get(x);return c&&CN[c]?CN[c][0]:''};const NEWS=t=>{const n=NWN(t);if(!n)return '';return `<div class="gl gsrc">최신 뉴스: <a href="https://news.google.com/search?q=${encodeURIComponent('"'+n+'"')}&hl=ko&gl=KR&ceid=KR:ko" target="_blank" rel="noopener">구글 뉴스에서 ${E(n)} 검색 ↗</a></div>`};
 S.fmt=t=>`<div class="gmemo">${String(t||'').replace(/([^\n])[ \t]*(?=[①-⑩])/g,'$1\n').split('\n').map(l=>{const s=l.trim();if(!s)return '';const tt=/^\[.*\]$/.test(s);const sr=s.match(/^보고서\s*[:：]\s*(https?:\/\/\S+)/);if(sr){const q=/분기보고서|반기보고서/.test(String(t));return `<div class="gl gsrc">출처: DART ${q?'최근 정기보고서 (본문 참고)':'사업보고서 (2025년 12월말 기준)'} · <a href="${E(sr[1])}" target="_blank" rel="noopener">원문 보기 ↗</a></div>`}const so=s.match(/^출처\s*[:：]\s*(.*)$/);if(so&&/https?:/.test(so[1])){const it=[...so[1].matchAll(/([^·]*?)\s*(https?:\/\/\S+)/g)].map(m=>`<a href="${E(m[2])}" target="_blank" rel="noopener">${E(m[1].trim()||'원문')} ↗</a>`);return `<div class="gl gsrc">출처: ${it.join(' · ')}</div>`}const lb=s.match(/^(주주|사업모델)\s*[:：]\s*(.*)$/);if(lb)return `<div class="gl"><b>${E(lb[1])}:</b> ${PR(seg(lb[2]).replace(/(국민연금(?:공단)?\s*[0-9.]+%)/g,'<b>$1</b>'))}</div>`;if(/^[①-⑩]/.test(s))return `<div class="gl" style="padding-left:1.2em">${PR(seg(s))}</div>`;const ex=s.match(/^(기대|최대 ?리스크)\s*[:：]\s*(.*)$/);if(ex)return `<div class="gl ${ex[1]==='기대'?'g-up':'g-dn'}"><b>${E(ex[1])}:</b> ${PR(deco(ex[2]))}</div>`;return `<div class="gl${tt?' gt':''}">${tt?E(s):PR(seg(l))}</div>`}).join('')}${NEWS(t)}</div>`;
@@ -122,5 +122,32 @@ async function qsend(){if(!qd||qctl)return;const ta=qd.querySelector('textarea')
 function qmemo(){const H=QH[qcode]||[];let i=H.length-1;while(i>=0&&(H[i].role!=='assistant'||H[i].err))i--;if(i<0)return;const q=H[i-1]?H[i-1].content:'';
  const m=S.M[qcode];const add=`● 질문: ${q.replace(/\s+/g,' ')}\n${H[i].content.trim()}`;S.putMemo(qcode,(m?m.text.trim()+'\n':'')+add);qd.querySelector('.qst').textContent='메모에 덧붙였습니다'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(!b)return;e.preventDefault();S.askOpen(b.dataset.ask,b.dataset.name||'')});
+
+/* ---- 직접 수정 메모 (memo-for 전용): 저장소 edits.json에 저장 → 모든 기기 반영. 토큰은 이 기기 localStorage에만 ---- */
+(()=>{const EDK='직접 수정 ',GHK='board-gh-token',API='https://api.github.com/repos/memo-for/board/contents/edits.json';
+ const host=location.hostname;S.ghHost=host==='memo-for.github.io'||/^(localhost|127\.0\.0\.1)$/.test(host);if(!S.ghHost)return;
+ S.ED={};let edOK=false;const tok=()=>{try{return localStorage.getItem(GHK)||''}catch(e){return ''}};
+ S.ghOn=()=>!!tok();S.ghSet=t=>{try{t=String(t||'').trim();if(t)localStorage.setItem(GHK,t);else localStorage.removeItem(GHK)}catch(e){}fire()};
+ const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+ const b64e=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r)};
+ const hd=()=>({Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+ const DD=window.DARTM||{};
+ const apply=()=>{for(const k in S.ED){const v=S.ED[k];if(v&&v.text){if(!S.M[k]||S.M[k].text!==v.text)S.M[k]={text:v.text,at:EDK+(v.at||'')}}else delete S.M[k]}
+  if(edOK)for(const k of Object.keys(S.M))if(/^직접 수정 /.test(S.M[k].at||'')&&!(k in S.ED)){if(DD[k])S.M[k]=DD[k];else delete S.M[k]}save();fire()};
+ const getApi=async()=>{const r=await fetch(API+'?ref=main&t='+Date.now(),{headers:hd(),cache:'no-store'});if(r.status===404)return {ed:{},sha:null};if(!r.ok)throw new Error(r.status);const j=await r.json();return {ed:JSON.parse(b64d(j.content)||'{}'),sha:j.sha}};
+ S.edLoad=async()=>{try{let ed=null;if(tok()){try{ed=(await getApi()).ed}catch(e){}}
+  if(!ed){const r=await fetch('edits.json?t='+Date.now(),{cache:'no-store'});ed=r.ok?await r.json():(r.status===404?{}:null)}
+  if(ed){S.ED=ed;edOK=true;apply()}}catch(e){}};
+ const put0=S.putMemo;
+ S.putMemo=async(code,text)=>{text=String(text||'').trim();if(!tok())return put0(code,text);
+  const at=now(),prev=S.M[code];if(text)S.M[code]={text,at:EDK+at};else delete S.M[code];S.err='저장소에 저장 중…';save();fire();
+  for(let i=0;i<2;i++){try{const {ed,sha}=await getApi();if(text)ed[code]={text,at};else ed[code]={text:'',at};
+    const body={message:'메모 '+(text?'수정':'삭제')+': '+code,content:b64e(JSON.stringify(ed,null,1)),branch:'main'};if(sha)body.sha=sha;
+    const r=await fetch(API,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},hd()),body:JSON.stringify(body)});
+    if(r.ok){S.ED=ed;edOK=true;S.err='';fire();return true}if(r.status===409||r.status===422)continue;
+    throw new Error(r.status===401||r.status===403?'토큰 권한 오류('+r.status+')':'HTTP '+r.status)}catch(e){S.err='저장 실패: '+e.message+'. 이 기기에만 남음';if(prev)S.M[code]=prev;else delete S.M[code];save();fire();return false}}
+  S.err='저장 실패: 동시 수정 충돌. 다시 저장 필요';fire();return false};
+ const w0=S.where;S.where=()=>S.err||(tok()?'저장소에 저장 (1-2분 뒤 모든 기기 반영)':w0());
+ S.edLoad();})();
 window.STORE=S;
 })();
