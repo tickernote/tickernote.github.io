@@ -150,5 +150,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(
   S.err='저장 실패: 동시 수정 충돌. 다시 저장 필요';fire();return false};
  const w0=S.where;S.where=()=>S.err||(tok()?'저장소에 저장 (1-2분 뒤 모든 기기 반영)':w0());
  S.edLoad();})();
+/* ---- 새 버전 자동 확인: 페이지를 열 때와 다시 볼 때 서버의 최신 HTML에서 *.js?v= 번호를 비교, 다르면 새로고침.
+   입력 중(입력칸 포커스, 열린 메모 편집창)에는 하지 않음. 같은 버전으로 두 번 새로고침하지 않음. file:// 에선 안 함. ---- */
+(()=>{if(!/^https?:$/.test(location.protocol)||!window.fetch)return;
+ const KEY='board-vreload',GAP=60000;let last=0,busy=false;
+ const mine=()=>{const m={};document.querySelectorAll('script[src]').forEach(s=>{const x=/([\w-]+\.js)\?v=(\w+)/.exec(s.getAttribute('src')||'');if(x)m[x[1]]=x[2]});return m};
+ const typing=()=>{const a=document.activeElement;if(a&&(a.isContentEditable||/^(TEXTAREA|SELECT)$/.test(a.tagName)||(a.tagName==='INPUT'&&!/^(button|checkbox|radio|submit)$/i.test(a.type))))return true;
+  return [...document.querySelectorAll('textarea')].some(t=>t.offsetParent!==null&&t.value.trim()!=='')};
+ async function chk(){const now=Date.now();if(busy||now-last<GAP||document.visibilityState==='hidden')return;last=now;busy=true;
+  try{const url=location.href.split('#')[0];const r=await fetch(url,{cache:'reload'});if(!r.ok)return;const h=await r.text();
+   const cur=mine(),re=/([\w-]+\.js)\?v=(\w+)/g;let x,diff=[];while((x=re.exec(h)))if(cur[x[1]]&&cur[x[1]]!==x[2])diff.push(x[1]+'='+x[2]);
+   if(!diff.length){try{sessionStorage.removeItem(KEY)}catch(e){}return}
+   const sig=diff.sort().join('&');let done='';try{done=sessionStorage.getItem(KEY)||''}catch(e){}
+   if(done===sig||typing())return;try{sessionStorage.setItem(KEY,sig)}catch(e){}
+   for(const n of diff){const f=n.split('=')[0];try{await fetch(new URL(f+'?v='+n.split('=')[1],url),{cache:'reload'})}catch(e){}}
+   location.reload()}catch(e){}finally{busy=false}}
+ S.vchk=chk;
+ setTimeout(chk,1500);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});
+ window.addEventListener('pageshow',e=>{if(e.persisted){last=0;chk()}});
+ window.addEventListener('focus',()=>chk());
+})();
+
 window.STORE=S;
 })();
