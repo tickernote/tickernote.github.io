@@ -175,3 +175,50 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(
 
 window.STORE=S;
 })();
+/* 종목 이름 두 번 클릭(아이폰은 두 번 탭) → 원본 품질 페이지를 새 창으로 */
+(function(){
+  if(window.__dblq)return;window.__dblq=1;
+  const ORIG='https://hisasimitsui-ai.github.io/stock-report-cef6cd/quality/index.html#c=';
+  const CR=/^[0-9][0-9A-Z]{5}$/;
+  const st=document.createElement('style');
+  st.textContent='a[href*="#c="],a[href*="#s-"],a[data-c],h2,.nm{touch-action:manipulation}';
+  (document.head||document.documentElement).appendChild(st);
+  const lead=el=>{const m=el&&(el.textContent||'').trim().match(/^([0-9][0-9A-Z]{5})\b/);return m?m[1]:null};
+  function codeOf(t){
+    if(!t||!t.closest)return null;
+    const a=t.closest('a');
+    if(a){
+      const h=a.getAttribute('href')||'';
+      const m=h.match(/[#&]c=([0-9A-Za-z]{6})(?![0-9A-Za-z])/)||h.match(/#s-([0-9A-Za-z]{6})(?![0-9A-Za-z])/);
+      const c=m?decodeURIComponent(m[1]).toUpperCase():(a.dataset.c||'').toUpperCase();
+      if(CR.test(c))return{c,a};
+      return null;
+    }
+    const h=t.closest('h2,.nm');
+    if(h){
+      const sp=h.querySelector('.num');const c1=sp&&(sp.textContent||'').trim().toUpperCase();
+      if(c1&&CR.test(c1))return{c:c1};
+      const c2=lead(h.previousElementSibling)||lead(h.nextElementSibling);
+      if(c2)return{c:c2};
+    }
+    return null;
+  }
+  let last=null;
+  window.addEventListener('click',ev=>{
+    if(ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+    const r=codeOf(ev.target);if(!r){last=null;return}
+    const now=Date.now();
+    if(last&&last.c===r.c&&now-last.t<450){
+      if(last.tm)clearTimeout(last.tm);last=null;ev.preventDefault();
+      try{getSelection().removeAllRanges()}catch(e){}
+      window.open(ORIG+encodeURIComponent(r.c),'_blank','noopener');return;
+    }
+    let tm=null;const a=r.a;
+    if(a&&!ev.defaultPrevented&&a.href&&(a.origin!==location.origin||a.pathname!==location.pathname)){
+      ev.preventDefault();const href=a.href,bl=a.target==='_blank';
+      tm=setTimeout(()=>{if(bl)window.open(href,'_blank','noopener');else location.href=href},320);
+    }
+    last={c:r.c,t:now,tm};
+  });
+})();
+
